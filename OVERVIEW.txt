@@ -1,0 +1,311 @@
+📄 Product Requirements Document (PRD)
+Project: Real-Time Social Word Deduction Game
+
+1. 🧭 Overview
+A multiplayer, browser-based word game inspired by Wordle with a social deduction twist.
+Players:
+* Join a shared room via link
+* Submit 3 five-letter words
+* Play rounds where:
+    * One player’s word is selected
+    * All other players try to guess it (Wordle-style)
+    * Then vote on who submitted that word
+Scoring:
+* 1 point → correct word
+* 1 point → correct player
+The game emphasizes:
+* Real-time interaction
+* Social bias (live polling)
+* Hidden information
+
+2. 🏗️ Tech Stack
+Frontend
+* Next.js (App Router)
+* React (client components for gameplay)
+* TailwindCSS (UI)
+* Zustand or React Context (light state management)
+Backend
+* Next.js API routes OR Node.js (Express)
+* WebSockets (recommended: Socket.IO or native WS)
+Data Storage
+* PostgreSQL (recommended)
+* ORM: Prisma
+Realtime Layer
+* Socket.IO (rooms, events, sync)
+Hosting
+* Vercel (frontend)
+* Railway / Fly.io / Supabase (backend + DB)
+
+3. 👥 Core User Flow
+3.1 Landing / Room Creation
+User lands on homepage:
+* Button: “Create Game”
+On click:
+* Generate:
+    * roomId (UUID or short hash)
+    * hostId
+Redirect to:
+/room/{roomId}
+
+3.2 Room Lobby (Pre-Game)
+Host View:
+* Displays:
+    * Room link (copy/share)
+    * Player list (live updating)
+* Button:
+    * “Start Game” (enabled when ≥ 3 players joined)
+Player Join Flow:
+User opens link → sees onboarding:
+Inputs:
+* Name (string, required)
+* 3 × 5-letter words
+Validation:
+* Must be exactly 5 letters
+* Must be in allowed dictionary
+* No duplicates within submission
+* No duplicates across players (server-enforced)
+On submit:
+* Player joins room
+* Stored in DB
+* Broadcast to all clients
+
+4. 🎮 Game Flow
+
+4.1 Round Structure
+Each round = 1 word from 1 player
+Phase 0: Setup
+* Randomize:
+    * Word order
+    * Player order
+* Ensure no duplicate word collisions
+
+Phase 1: Hint Reveal
+* AI-generated hint displayed
+* Duration: 5 seconds
+* No interaction
+
+Phase 2: Guessing Phase (Core Loop)
+Rules:
+* Word owner is excluded
+* All other players:
+    * Have max 5 guesses
+    * Each guess = 15 seconds
+    * Timer starts immediately on round start
+Mechanics:
+* Each player has: guessesRemaining = 5
+* currentGuessTimer = 15s
+* 
+* On Enter press:
+    * Guess is locked
+    * Validate word
+    * Return Wordle-style feedback:
+        * correct position
+        * wrong position
+        * not in word
+    * Reset timer to 15s for next guess
+* If timer hits 0:
+    * If valid input exists → auto-submit
+    * Else → count as blank guess
+
+Phase Termination Condition:
+Phase ends when:
+* ALL non-owner players:
+    * guessed correctly OR
+    * used all 5 guesses
+👉 No early termination for “almost done”—must wait for last player.
+
+Phase 3: Word Reveal
+* Duration: 10 seconds
+* Show:
+    * Correct word
+    * Player results (optional: solved / not solved)
+
+Phase 4: Voting Phase
+* Duration: 30 seconds
+UI:
+* List of all players
+* Select 1 player
+* Live polling results displayed in real-time
+Rules:
+* Everyone votes (including owner)
+* Votes update live (intentionally biased)
+
+Phase 5: Reveal
+* Show:
+    * Actual word owner
+    * Voting distribution
+* Award points:
+    * +1 → correct word
+    * +1 → correct owner
+
+Phase 6: Continue
+* Host sees:
+    * “Next Round”
+    * “End Game”
+Constraints:
+* Button enabled only after reveal completes
+* Optional: auto-continue after delay (fallback)
+
+5. 🧠 Game Rules Summary
+* Each player submits 3 words
+* Each round uses 1 word
+* Owner cannot participate in guessing
+* No visibility into other players’ boards
+* No global timer—only per-guess timers
+* Round ends only when all players finish
+
+6. ⚙️ Backend Architecture
+
+6.1 Data Models (Prisma Schema Example)
+Room {
+  id: string
+  hostId: string
+  status: "lobby" | "in_progress" | "finished"
+  createdAt: DateTime
+  expiresAt: DateTime
+}
+
+Player {
+  id: string
+  name: string
+  roomId: string
+}
+
+Word {
+  id: string
+  value: string
+  playerId: string
+  used: boolean
+}
+
+Round {
+  id: string
+  roomId: string
+  wordId: string
+  ownerId: string
+  status: string
+}
+
+Guess {
+  id: string
+  playerId: string
+  roundId: string
+  value: string
+  result: JSON
+}
+
+Vote {
+  id: string
+  playerId: string
+  votedForPlayerId: string
+  roundId: string
+}
+
+6.2 WebSocket Events
+Client → Server
+* join_room
+* submit_words
+* start_game
+* submit_guess
+* submit_vote
+* next_round
+Server → Client
+* room_update
+* round_start
+* hint_reveal
+* guess_result
+* phase_change
+* vote_update
+* round_result
+* game_end
+
+7. 🔄 Real-Time Rules
+* Server is source of truth
+* All timers controlled server-side
+* Client timers are visual only
+Timer Logic:
+* Each player:
+    * individual timer state tracked on server
+* Server emits:
+    * remaining time per guess
+
+8. 🧠 AI Hint Generation
+* Input:
+    * word
+* Output:
+    * short neutral hint
+Constraints:
+* No direct synonyms
+* No obvious giveaways
+* Avoid tone/style bias
+Example:
+* “BANJO” → “A string instrument often used in folk music”
+
+9. 🧩 Edge Case Handling
+Duplicate Words
+* Reject on submission (global uniqueness per room)
+Player Disconnect
+* If during game:
+    * auto-play:
+        * guesses → blank
+        * vote → none
+* Option: mark as inactive
+Host Disconnect
+* Reassign host automatically
+Late Join
+* Not allowed after game starts
+
+10. 💾 Persistence & Expiry
+* Room persists:
+    * while active
+        * 24 hours after game ends
+* After expiry:
+    * data deleted or archived
+
+11. 🎨 UI Requirements
+Core Screens:
+* Landing page
+* Lobby
+* Game board
+* Voting screen
+* Results screen
+Game Board:
+* Wordle grid (5×5)
+* Timer per guess
+* Keyboard input
+* Clear feedback animations
+
+12. 🔐 Validation & Security
+* Input sanitization
+* Rate limit socket events
+* Prevent duplicate submissions
+* Enforce turn logic server-side
+
+13. 🚀 MVP Scope
+Must Have:
+* Room creation + join
+* Word submission validation
+* Real-time guessing
+* Voting system with live polling
+* Scoring
+* Round transitions
+Nice to Have:
+* Animations
+* Sound effects
+* Stats summary page
+
+14. 📊 Success Criteria
+* Game runs without desync
+* No blocking edge cases
+* Average round time < 2 minutes
+* High engagement during voting phase
+
+15. 🔚 Summary
+This design prioritizes:
+* Fairness (no shared board visibility)
+* Simplicity (no global timer)
+* Social dynamics (live polling bias)
+The architecture is:
+* deterministic
+* real-time
+* scalable for small groups (3–10 players)
