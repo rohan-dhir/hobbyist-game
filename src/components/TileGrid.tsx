@@ -1,0 +1,109 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import Tile from "@/components/Tile";
+import type { Attempt } from "@/types/game";
+
+interface TileGridProps {
+  attempts: Attempt[];
+  currentInput: string;
+  maxGuesses: number;
+  shaking: boolean;
+  revealAnswer?: string;
+}
+
+export default function TileGrid({
+  attempts,
+  currentInput,
+  maxGuesses,
+  shaking,
+  revealAnswer,
+}: TileGridProps) {
+  const [revealedAnswer, setRevealedAnswer] = useState(false);
+
+  useEffect(() => {
+    if (revealAnswer) {
+      const timer = setTimeout(() => setRevealedAnswer(true), 300);
+      return () => clearTimeout(timer);
+    }
+    setRevealedAnswer(false);
+  }, [revealAnswer]);
+
+  const rows = [];
+
+  // Completed guess rows
+  for (let r = 0; r < attempts.length; r++) {
+    const attempt = attempts[r];
+    rows.push(
+      <div key={`row-${r}`} className="flex gap-1.5 justify-center">
+        {attempt.result.map((tile, c) => (
+          <Tile
+            key={`${r}-${c}`}
+            letter={tile.letter}
+            status={tile.status}
+            delay={c * 100}
+            state="revealed"
+          />
+        ))}
+      </div>
+    );
+  }
+
+  // Active input row
+  if (attempts.length < maxGuesses) {
+    const inputLetters = currentInput.toUpperCase().split("");
+    rows.push(
+      <div
+        key="active"
+        className={`flex gap-1.5 justify-center ${shaking ? "animate-shake" : ""}`}
+      >
+        {Array.from({ length: 5 }).map((_, c) => (
+          <Tile
+            key={`active-${c}`}
+            letter={inputLetters[c]}
+            state="active"
+          />
+        ))}
+      </div>
+    );
+
+    // Empty remaining rows
+    for (let r = attempts.length + 1; r < maxGuesses; r++) {
+      rows.push(
+        <div key={`empty-${r}`} className="flex gap-1.5 justify-center">
+          {Array.from({ length: 5 }).map((_, c) => (
+            <Tile key={`${r}-${c}`} state="idle" />
+          ))}
+        </div>
+      );
+    }
+  }
+
+  return (
+    <div className="space-y-1.5">
+      {rows}
+      {/* Answer reveal row */}
+      {revealAnswer && (
+        <div className="mt-4 pt-4 border-t border-zinc-700">
+          <p className="text-center text-xs text-muted-foreground mb-2">
+            The answer was:
+          </p>
+          <div className="flex gap-1.5 justify-center">
+            {revealAnswer
+              .toUpperCase()
+              .split("")
+              .map((letter, c) => (
+                <Tile
+                  key={`answer-${c}`}
+                  letter={letter}
+                  status="correct"
+                  delay={c * 100}
+                  state={revealedAnswer ? "revealed" : "idle"}
+                />
+              ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
