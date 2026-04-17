@@ -9,7 +9,15 @@ interface TileGridProps {
   currentInput: string;
   maxGuesses: number;
   shaking: boolean;
+  wordLength: number;
   revealAnswer?: string;
+}
+
+function getTileClasses(wordLength: number): { sizeClass: string; textClass: string } {
+  if (wordLength <= 5) return { sizeClass: "w-14 h-14 sm:w-16 sm:h-16", textClass: "text-2xl" };
+  if (wordLength <= 7) return { sizeClass: "w-11 h-11 sm:w-12 sm:h-12", textClass: "text-xl" };
+  if (wordLength <= 9) return { sizeClass: "w-9 h-9 sm:w-10 sm:h-10", textClass: "text-lg" };
+  return { sizeClass: "w-8 h-8 sm:w-9 sm:h-9", textClass: "text-base" };
 }
 
 export default function TileGrid({
@@ -17,9 +25,11 @@ export default function TileGrid({
   currentInput,
   maxGuesses,
   shaking,
+  wordLength,
   revealAnswer,
 }: TileGridProps) {
   const [revealedAnswer, setRevealedAnswer] = useState(false);
+  const { sizeClass, textClass } = getTileClasses(wordLength);
 
   useEffect(() => {
     if (revealAnswer) {
@@ -43,6 +53,8 @@ export default function TileGrid({
             status={tile.status}
             delay={c * 100}
             state="revealed"
+            sizeClass={sizeClass}
+            textClass={textClass}
           />
         ))}
       </div>
@@ -57,11 +69,13 @@ export default function TileGrid({
         key="active"
         className={`flex gap-1.5 justify-center ${shaking ? "animate-shake" : ""}`}
       >
-        {Array.from({ length: 5 }).map((_, c) => (
+        {Array.from({ length: wordLength }).map((_, c) => (
           <Tile
             key={`active-${c}`}
             letter={inputLetters[c]}
             state="active"
+            sizeClass={sizeClass}
+            textClass={textClass}
           />
         ))}
       </div>
@@ -71,8 +85,8 @@ export default function TileGrid({
     for (let r = attempts.length + 1; r < maxGuesses; r++) {
       rows.push(
         <div key={`empty-${r}`} className="flex gap-1.5 justify-center">
-          {Array.from({ length: 5 }).map((_, c) => (
-            <Tile key={`${r}-${c}`} state="idle" />
+          {Array.from({ length: wordLength }).map((_, c) => (
+            <Tile key={`${r}-${c}`} state="idle" sizeClass={sizeClass} textClass={textClass} />
           ))}
         </div>
       );
@@ -99,6 +113,8 @@ export default function TileGrid({
                   status="correct"
                   delay={c * 100}
                   state={revealedAnswer ? "revealed" : "idle"}
+                  sizeClass={sizeClass}
+                  textClass={textClass}
                 />
               ))}
           </div>

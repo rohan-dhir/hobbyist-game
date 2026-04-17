@@ -9,7 +9,7 @@ Built for office teams to play together via a shared link without user accounts 
 ## How to play
 
 1. One player clicks **Create Game** and shares the room link, this player will act as the host
-2. Everyone joins, enters a display name, and submits 3 secret five-letter words related to them in some way
+2. Everyone joins, enters a display name, and submits up to 3 secret words up to related to them in some way, up to 15 characters each
 3. The host clicks **Start Game**
 4. Each round, one player's word is in play:
    - Everyone else gets an AI-generated hint and tries to guess the word Wordle-style
@@ -98,7 +98,7 @@ Open [http://localhost:3000](http://localhost:3000). To test with multiple playe
 ## Game rules in brief
 
 - Minimum 3 players to start
-- Each player submits exactly 3 five-letter words at the start
+- Each player submits up to 3 words at the start (max 15 characters)
 - Duplicate words across players are removed before the game begins
 - The word owner sits out of guessing but participates in voting
 - Players can change their vote any time before the timer runs out

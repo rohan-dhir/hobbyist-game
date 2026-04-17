@@ -9,6 +9,8 @@ interface TileProps {
   status?: TileStatus;
   delay?: number;
   state: "idle" | "active" | "revealed";
+  sizeClass?: string;
+  textClass?: string;
 }
 
 const statusColors: Record<string, string> = {
@@ -18,7 +20,7 @@ const statusColors: Record<string, string> = {
   empty: "bg-transparent border-zinc-600",
 };
 
-export default function Tile({ letter, status, delay = 0, state }: TileProps) {
+export default function Tile({ letter, status, delay = 0, state, sizeClass, textClass }: TileProps) {
   const [flipped, setFlipped] = useState(false);
 
   useEffect(() => {
@@ -29,20 +31,24 @@ export default function Tile({ letter, status, delay = 0, state }: TileProps) {
     setFlipped(false);
   }, [state, status, delay]);
 
+  const resolvedTextClass = textClass ?? "text-2xl";
+
   const frontClasses = cn(
-    "w-full h-full flex items-center justify-center border-2 rounded text-2xl font-bold uppercase",
+    "w-full h-full flex items-center justify-center border-2 rounded font-bold uppercase",
+    resolvedTextClass,
     state === "active" && letter
       ? "border-zinc-400 bg-transparent"
       : "border-zinc-600 bg-transparent"
   );
 
   const backClasses = cn(
-    "w-full h-full flex items-center justify-center border-2 rounded text-2xl font-bold uppercase",
+    "w-full h-full flex items-center justify-center border-2 rounded font-bold uppercase",
+    resolvedTextClass,
     statusColors[status || "empty"]
   );
 
   return (
-    <div className="tile-container w-14 h-14 sm:w-16 sm:h-16">
+    <div className={cn("tile-container", sizeClass ?? "w-14 h-14 sm:w-16 sm:h-16")}>
       <div className={cn("tile-inner w-full h-full", flipped && "flipped")}>
         <div className={cn("tile-front", frontClasses)}>
           <span className={letter ? "animate-pop-in" : ""}>

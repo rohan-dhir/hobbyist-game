@@ -28,6 +28,7 @@ export interface Round {
   hint: string;
   phase: RoundPhase;
   phaseEndsAt: number;
+  wordLength: number;
   guessingStartedAt?: number;
   guessingDeadline?: number;
   answer?: string;

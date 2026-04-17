@@ -7,6 +7,7 @@ interface GuessInputProps {
   onInputChange: (input: string) => void;
   onSubmit: (guess: string) => void;
   disabled: boolean;
+  wordLength: number;
 }
 
 export default function GuessInput({
@@ -14,29 +15,22 @@ export default function GuessInput({
   onInputChange,
   onSubmit,
   disabled,
+  wordLength,
 }: GuessInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Focus on mount and whenever the input becomes enabled —
-  // this opens the native keyboard on mobile.
   useEffect(() => {
     if (!disabled) {
       inputRef.current?.focus();
     }
   }, [disabled]);
 
-  // Re-focus after any element steals focus (e.g. leaderboard toggle button).
-  // requestAnimationFrame lets the click event on the other element complete
-  // first before we steal focus back.
   const handleBlur = useCallback(() => {
     if (!disabled) {
       requestAnimationFrame(() => inputRef.current?.focus());
     }
   }, [disabled]);
 
-  // Desktop: keydown fires reliably. preventDefault blocks the character
-  // from being inserted into the native input, so onChange won't fire
-  // for the same keystroke.
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLInputElement>) => {
       if (disabled) return;
@@ -49,7 +43,7 @@ export default function GuessInput({
 
       if (e.key === "Enter") {
         e.preventDefault();
-        if (currentInput.length === 5) {
+        if (currentInput.length === wordLength) {
           onSubmit(currentInput);
         }
         return;
@@ -57,29 +51,25 @@ export default function GuessInput({
 
       if (e.key.length === 1 && /^[a-zA-Z]$/.test(e.key)) {
         e.preventDefault();
-        if (currentInput.length < 5) {
+        if (currentInput.length < wordLength) {
           onInputChange(currentInput + e.key.toLowerCase());
         }
       }
     },
-    [currentInput, onInputChange, onSubmit, disabled]
+    [currentInput, onInputChange, onSubmit, disabled, wordLength]
   );
 
-  // Mobile: keydown fires as "Process" for IME input and doesn't block
-  // insertion, so characters land in the native input and onChange fires.
-  // Capture whatever was typed, then reset the native input to empty so
-  // it never accumulates.
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       if (disabled) return;
       const letters = e.target.value.replace(/[^a-zA-Z]/g, "").toLowerCase();
-      if (letters.length > 0 && currentInput.length < 5) {
-        const toAdd = letters.slice(0, 5 - currentInput.length);
+      if (letters.length > 0 && currentInput.length < wordLength) {
+        const toAdd = letters.slice(0, wordLength - currentInput.length);
         onInputChange(currentInput + toAdd);
       }
       e.target.value = "";
     },
-    [currentInput, onInputChange, disabled]
+    [currentInput, onInputChange, disabled, wordLength]
   );
 
   return (

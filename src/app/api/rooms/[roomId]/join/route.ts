@@ -52,13 +52,13 @@ export async function POST(
     const normalizedWords = words.map((w: string) => w.toLowerCase().trim());
 
     for (const word of normalizedWords) {
-      if (word.length !== 5 || !/^[a-z]+$/.test(word)) {
+      if (!/^[a-z]+$/.test(word) || word.length < 2 || word.length > 15) {
         return NextResponse.json(
-          { error: `"${word}" must be exactly 5 letters` },
+          { error: `"${word}" must be 2–12 letters` },
           { status: 400 }
         );
       }
-      if (!isValidAnswer(word)) {
+      if (word.length === 5 && !isValidAnswer(word)) {
         return NextResponse.json(
           { error: `"${word}" is not a valid word` },
           { status: 400 }

@@ -12,8 +12,8 @@ export function generateRoomId(): string {
   return nanoid();
 }
 
-export function padGuess(partial: string): string {
-  return partial.padEnd(5, "_").slice(0, 5).toUpperCase();
+export function padGuess(partial: string, wordLength: number): string {
+  return partial.padEnd(wordLength, "_").slice(0, wordLength).toUpperCase();
 }
 
 export function shuffleArray<T>(array: T[]): T[] {

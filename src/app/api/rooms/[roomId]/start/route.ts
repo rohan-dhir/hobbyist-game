@@ -83,8 +83,8 @@ export async function POST(
       used: false,
     }));
 
-    // Generate hints for the first 3 words
-    const firstBatchWords = wordPool.slice(0, 3).map((w) => w.value);
+    // Generate hints for the first 2 words
+    const firstBatchWords = wordPool.slice(0, 2).map((w) => w.value);
     const hints = await generateHintBatch(firstBatchWords);
     for (let i = 0; i < hints.length; i++) {
       wordPool[i].hint = hints[i];
@@ -108,6 +108,7 @@ export async function POST(
           hint: firstWord.hint,
           phase: "hint",
           phaseEndsAt: Date.now() + 5000,
+          wordLength: firstWord.value.length,
           guesses: {},
           votes: {},
         },

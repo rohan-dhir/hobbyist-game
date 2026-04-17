@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminDb } from "@/lib/firebase-admin";
-import { evaluateGuess, isRoundComplete } from "@/lib/game-logic";
+import { evaluateGuess, isRoundComplete, MAX_GUESSES } from "@/lib/game-logic";
 import { isValidGuess } from "@/lib/dictionary";
 import { checkUidLimit, requireMember, verifyAuth } from "@/lib/api-guards";
 
@@ -26,21 +26,6 @@ export async function POST(
     if (rl) return rl;
 
     const normalizedGuess = guess.toUpperCase();
-    if (normalizedGuess.length !== 5) {
-      return NextResponse.json(
-        { error: "Guess must be 5 characters" },
-        { status: 400 }
-      );
-    }
-
-    // Auto-submitted guesses with blanks skip dictionary check
-    const hasBlank = normalizedGuess.includes("_");
-    if (!hasBlank && !isValidGuess(normalizedGuess)) {
-      return NextResponse.json(
-        { error: "Not a valid word" },
-        { status: 400 }
-      );
-    }
 
     const roomRef = getAdminDb().collection("rooms").doc(roomId);
     const privateRef = getAdminDb().collection("rooms_private").doc(roomId);
@@ -68,6 +53,16 @@ export async function POST(
       const currentWord = wordPool[currentRoundIdx];
       if (!currentWord) throw new Error("Word not found");
 
+      // Validate guess length and dictionary
+      const wordLen = currentWord.value.length;
+      if (normalizedGuess.length !== wordLen) {
+        throw new Error(`Guess must be ${wordLen} letters`);
+      }
+      const hasBlank = normalizedGuess.includes("_");
+      if (!hasBlank && wordLen === 5 && !isValidGuess(normalizedGuess)) {
+        throw new Error("Not a valid word");
+      }
+
       // Validate player is not the owner
       if (currentWord.ownerId === uid) {
         throw new Error("Word owner cannot guess");
@@ -83,7 +78,7 @@ export async function POST(
       if (playerGuesses.finished) {
         throw new Error("Already finished guessing");
       }
-      if (playerGuesses.attempts.length >= 5) {
+      if (playerGuesses.attempts.length >= MAX_GUESSES) {
         throw new Error("No guesses remaining");
       }
 
@@ -91,7 +86,7 @@ export async function POST(
       const tileResult = evaluateGuess(normalizedGuess, currentWord.value);
       const solved = tileResult.every((t) => t.status === "correct");
       const attemptCount = playerGuesses.attempts.length + 1;
-      const finished = solved || attemptCount >= 5;
+      const finished = solved || attemptCount >= MAX_GUESSES;
 
       const newAttempt = { value: normalizedGuess, result: tileResult };
       const newGuesses = {

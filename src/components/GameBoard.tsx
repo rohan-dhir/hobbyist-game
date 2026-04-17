@@ -5,6 +5,7 @@ import type { Room } from "@/types/game";
 import type { GameState } from "@/hooks/useGameState";
 import { isValidGuess } from "@/lib/dictionary";
 import { padGuess } from "@/lib/utils";
+import { MAX_GUESSES } from "@/lib/game-logic";
 import HintDisplay from "@/components/HintDisplay";
 import TileGrid from "@/components/TileGrid";
 import GuessInput from "@/components/GuessInput";
@@ -52,6 +53,7 @@ export default function GameBoard({
 
   const myPoints = room.players[uid]?.points || 0;
   const isFinishedGuessing = myGuesses?.finished || false;
+  const wordLength = currentRound?.wordLength ?? 5;
 
   const advancePhase = useCallback(
     async (expectedPhase: string) => {
@@ -105,16 +107,18 @@ export default function GameBoard({
 
   const handleGuessTimerExpire = useCallback(() => {
     if (isOwner || isFinishedGuessing) return;
-    // If exactly 5 chars and a valid word, submit as-is.
-    // Otherwise truncate to 4 chars before padding so the resulting guess
-    // always contains a '_', bypassing the server dictionary check and
-    // preventing a rejection loop when the timer re-fires.
+    // Submit as-is if the input is complete and (for 5-letter words) a known
+    // valid word. Otherwise truncate to wordLength-1 before padding so the
+    // result always contains a '_', bypassing the dictionary check server-side
+    // and preventing a rejection loop when the timer re-fires.
+    const isComplete = currentInput.length === wordLength;
+    const isKnownValid = wordLength === 5 ? isValidGuess(currentInput) : true;
     const padded =
-      currentInput.length === 5 && isValidGuess(currentInput)
+      isComplete && isKnownValid
         ? currentInput.toUpperCase()
-        : padGuess(currentInput.slice(0, 4));
+        : padGuess(currentInput.slice(0, wordLength - 1), wordLength);
     submitGuess(padded);
-  }, [currentInput, submitGuess, isOwner, isFinishedGuessing]);
+  }, [currentInput, submitGuess, isOwner, isFinishedGuessing, wordLength]);
 
   // Force-complete guessing round if overall deadline passes
   // (handles disconnected players whose clients can't auto-submit)
@@ -134,14 +138,14 @@ export default function GameBoard({
 
   const handleGuessSubmit = useCallback(
     (guess: string) => {
-      if (!isValidGuess(guess)) {
+      if (wordLength === 5 && !isValidGuess(guess)) {
         setShaking(true);
         setTimeout(() => setShaking(false), 400);
         return;
       }
       submitGuess(guess);
     },
-    [submitGuess]
+    [submitGuess, wordLength]
   );
 
   if (!currentRound) return null;
@@ -210,8 +214,9 @@ export default function GameBoard({
                   <TileGrid
                     attempts={myGuesses?.attempts || []}
                     currentInput=""
-                    maxGuesses={5}
+                    maxGuesses={MAX_GUESSES}
                     shaking={false}
+                    wordLength={wordLength}
                   />
                   <p className="text-center text-muted-foreground animate-fade-in">
                     {myGuesses?.solved
@@ -224,8 +229,9 @@ export default function GameBoard({
                   <TileGrid
                     attempts={myGuesses?.attempts || []}
                     currentInput={currentInput}
-                    maxGuesses={5}
+                    maxGuesses={MAX_GUESSES}
                     shaking={shaking}
+                    wordLength={wordLength}
                   />
                   <div className="flex justify-center">
                     <Timer
@@ -244,6 +250,7 @@ export default function GameBoard({
                     onInputChange={setCurrentInput}
                     onSubmit={handleGuessSubmit}
                     disabled={guessLoading}
+                    wordLength={wordLength}
                   />
                 </div>
               )}
@@ -256,8 +263,9 @@ export default function GameBoard({
               <TileGrid
                 attempts={myGuesses?.attempts || []}
                 currentInput=""
-                maxGuesses={5}
+                maxGuesses={MAX_GUESSES}
                 shaking={false}
+                wordLength={wordLength}
                 revealAnswer={currentRound.answer}
               />
               <div className="flex justify-center">

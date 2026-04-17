@@ -43,12 +43,12 @@ export default function WordSubmissionForm({
     name.trim().length > 0 &&
     !nameError &&
     filledWords.length > 0 &&
-    filledWords.every((w) => w.length === 5) &&
+    filledWords.every((w) => w.length >= 2) &&
     Object.keys(errors).filter((k) => k.startsWith("word")).length === 0 &&
     !submitting;
 
   function handleWordChange(index: number, value: string) {
-    const filtered = value.replace(/[^a-zA-Z]/g, "").slice(0, 5);
+    const filtered = value.replace(/[^a-zA-Z]/g, "").slice(0, 15);
     const newWords = [...words];
     newWords[index] = filtered;
     setWords(newWords);
@@ -70,10 +70,10 @@ export default function WordSubmissionForm({
     }
 
     words.forEach((word, i) => {
-      if (word.length === 0) return; // optional — skip empty
-      if (word.length !== 5) {
-        newErrors[`word${i}`] = "Must be exactly 5 letters";
-      } else if (!isValidAnswer(word)) {
+      if (word.length === 0) return;
+      if (word.length < 2) {
+        newErrors[`word${i}`] = "Must be at least 2 letters";
+      } else if (word.length === 5 && !isValidAnswer(word)) {
         newErrors[`word${i}`] = "Not a valid word";
       }
     });
@@ -146,7 +146,7 @@ export default function WordSubmissionForm({
                 onChange={(e) => handleWordChange(i, e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && canSubmit) handleSubmit(); }}
                 placeholder={i === 0 ? "Word 1" : `Word ${i + 1} (optional)`}
-                maxLength={5}
+                maxLength={15}
                 className={`uppercase tracking-widest font-mono text-center ${
                   errors[`word${i}`] ? "border-red-500" : ""
                 }`}

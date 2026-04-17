@@ -1,18 +1,20 @@
 import type { TileResult, PlayerGuesses } from "@/types/game";
 
+export const MAX_GUESSES = 7;
+
 export function evaluateGuess(guess: string, answer: string): TileResult[] {
   const g = guess.toLowerCase().split("");
   const a = answer.toLowerCase().split("");
+  const n = answer.length;
   const result: TileResult[] = g.map((letter) => ({
     letter: letter.toUpperCase(),
     status: "absent" as const,
   }));
 
-  const answerUsed = new Array(5).fill(false);
-  const guessUsed = new Array(5).fill(false);
+  const answerUsed = new Array(n).fill(false);
+  const guessUsed = new Array(n).fill(false);
 
-  // First pass: exact matches (green)
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < n; i++) {
     if (g[i] === a[i]) {
       result[i].status = "correct";
       answerUsed[i] = true;
@@ -20,10 +22,9 @@ export function evaluateGuess(guess: string, answer: string): TileResult[] {
     }
   }
 
-  // Second pass: present but wrong position (yellow)
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < n; i++) {
     if (guessUsed[i]) continue;
-    for (let j = 0; j < 5; j++) {
+    for (let j = 0; j < n; j++) {
       if (answerUsed[j]) continue;
       if (g[i] === a[j]) {
         result[i].status = "present";

@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAdminDb } from "@/lib/firebase-admin";
-import { computeVotePoints, isRoundComplete } from "@/lib/game-logic";
+import { computeVotePoints, isRoundComplete, MAX_GUESSES } from "@/lib/game-logic";
 import { checkUidLimit, requireMember, verifyAuth } from "@/lib/api-guards";
 import type { PlayerGuesses, TileResult } from "@/types/game";
 
-const GUESSING_MAX_MS = 5 * 15 * 1000 + 5000; // 5 guesses × 15s + 5s buffer
+const GUESSING_MAX_MS = MAX_GUESSES * 15 * 1000 + 5000;
 
-function buildBlankAttempt(): { value: string; result: TileResult[] } {
+function buildBlankAttempt(wordLength: number): { value: string; result: TileResult[] } {
   return {
-    value: "_____",
-    result: Array.from({ length: 5 }, () => ({
+    value: "_".repeat(wordLength),
+    result: Array.from({ length: wordLength }, () => ({
       letter: "_",
       status: "absent" as const,
     })),
@@ -96,6 +96,7 @@ export async function POST(
           const existingGuesses: Record<string, PlayerGuesses> =
             round.guesses || {};
 
+          const wordLength = currentWord.value.length;
           for (const pid of nonOwnerIds) {
             const cur = existingGuesses[pid] || {
               attempts: [],
@@ -103,11 +104,11 @@ export async function POST(
               finished: false,
             };
             if (cur.finished) continue;
-            const blanksNeeded = Math.max(0, 5 - cur.attempts.length);
+            const blanksNeeded = Math.max(0, MAX_GUESSES - cur.attempts.length);
             const filled = {
               attempts: [
                 ...cur.attempts,
-                ...Array.from({ length: blanksNeeded }, buildBlankAttempt),
+                ...Array.from({ length: blanksNeeded }, () => buildBlankAttempt(wordLength)),
               ],
               solved: cur.solved,
               finished: true,
